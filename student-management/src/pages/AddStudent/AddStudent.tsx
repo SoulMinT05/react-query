@@ -1,11 +1,89 @@
+import { useMutation } from '@tanstack/react-query'
+import { addStudent } from 'apis/students.api'
+import { useMemo, useState } from 'react'
+import { useMatch } from 'react-router-dom'
+import { Student } from 'types/students.type'
+import { isAxiosError } from 'utils/utils'
+
+type FormStateStudent = Omit<Student, 'id'>
+const initialFormState: FormStateStudent = {
+  first_name: '',
+  last_name: '',
+  email: '',
+  gender: 'other',
+  country: '',
+  avatar: '',
+  btc_address: ''
+}
+
+type FormError =
+  | {
+      [key in keyof FormStateStudent]: string
+    }
+  | null
+
 export default function AddStudent() {
+  const addMatch = useMatch('/students/add')
+  const isAddMode = Boolean(addMatch)
+
+  const [formState, setFormState] = useState<FormStateStudent>(initialFormState)
+  const [isLoading, setIsLoading] = useState(false)
+
+  const { mutate, error, data, reset } = useMutation({
+    mutationFn: (body: FormStateStudent) => addStudent(body)
+  })
+
+  // console.log({ error, data })
+  const errorForm: FormError = useMemo(() => {
+    if (isAxiosError<{ error: FormError }>(error) && error.response?.status === 422) {
+      return error.response.data.error
+    }
+    return null
+  }, [error])
+
+  const handleChange = (name: keyof FormStateStudent) => (event: React.ChangeEvent<HTMLInputElement>) => {
+    setFormState((prev) => ({
+      ...prev,
+      [name]: event.target.value
+    }))
+    if (data || error) {
+      reset()
+    }
+  }
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    setIsLoading(true)
+
+    e.preventDefault()
+    mutate(formState, {
+      onSuccess: (data) => {
+        console.log({ data })
+        setFormState(initialFormState)
+      },
+      onError: (error) => {
+        console.log({ error })
+      },
+      onSettled: () => {
+        setIsLoading(false)
+      }
+    })
+  }
+
   return (
     <div>
-      <h1 className='text-lg'>Add/Edit Student</h1>
-      <form className='mt-6'>
+      <h1 className='text-lg'>{isAddMode ? 'Add Student' : 'Edit Student'}</h1>
+      <form onSubmit={handleSubmit} className='mt-6'>
         <div className='group relative z-0 mb-6 w-full'>
           <input
-            type='email'
+            value={formState.email}
+            onChange={handleChange('email')}
+            // onChange={(e) =>
+            //   setFormState((prev) => ({
+            //     ...prev,
+            //     email: e.target.value
+            //   }))
+            // }
+            type='text'
             name='floating_email'
             id='floating_email'
             className='peer block w-full appearance-none border-0 border-b-2 border-gray-300 bg-transparent py-2.5 px-0 text-sm text-gray-900 focus:border-blue-600 focus:outline-none focus:ring-0 dark:border-gray-600 dark:text-white dark:focus:border-blue-500'
@@ -18,6 +96,12 @@ export default function AddStudent() {
           >
             Email address
           </label>
+          {errorForm && (
+            <p className='mt-2 text-sm text-red-600'>
+              <span className='font-medium'>Lỗi! </span>
+              {errorForm.email}
+            </p>
+          )}
         </div>
 
         <div className='group relative z-0 mb-6 w-full'>
@@ -25,6 +109,9 @@ export default function AddStudent() {
             <div>
               <div className='mb-4 flex items-center'>
                 <input
+                  checked={formState.gender === 'male'}
+                  value='male'
+                  onChange={handleChange('gender')}
                   id='gender-1'
                   type='radio'
                   name='gender'
@@ -36,7 +123,9 @@ export default function AddStudent() {
               </div>
               <div className='mb-4 flex items-center'>
                 <input
-                  defaultChecked
+                  checked={formState.gender === 'female'}
+                  value='female'
+                  onChange={handleChange('gender')}
                   id='gender-2'
                   type='radio'
                   name='gender'
@@ -48,7 +137,9 @@ export default function AddStudent() {
               </div>
               <div className='flex items-center'>
                 <input
-                  defaultChecked
+                  checked={formState.gender === 'other'}
+                  value='other'
+                  onChange={handleChange('gender')}
                   id='gender-3'
                   type='radio'
                   name='gender'
@@ -63,6 +154,8 @@ export default function AddStudent() {
         </div>
         <div className='group relative z-0 mb-6 w-full'>
           <input
+            value={formState.country}
+            onChange={handleChange('country')}
             type='text'
             name='country'
             id='country'
@@ -80,8 +173,9 @@ export default function AddStudent() {
         <div className='grid md:grid-cols-2 md:gap-6'>
           <div className='group relative z-0 mb-6 w-full'>
             <input
-              type='tel'
-              pattern='[0-9]{3}-[0-9]{3}-[0-9]{4}'
+              value={formState.first_name}
+              onChange={handleChange('first_name')}
+              type='text'
               name='first_name'
               id='first_name'
               className='peer block w-full appearance-none border-0 border-b-2 border-gray-300 bg-transparent py-2.5 px-0 text-sm text-gray-900 focus:border-blue-600 focus:outline-none focus:ring-0 dark:border-gray-600 dark:text-white dark:focus:border-blue-500'
@@ -97,6 +191,8 @@ export default function AddStudent() {
           </div>
           <div className='group relative z-0 mb-6 w-full'>
             <input
+              value={formState.last_name}
+              onChange={handleChange('last_name')}
               type='text'
               name='last_name'
               id='last_name'
@@ -115,6 +211,8 @@ export default function AddStudent() {
         <div className='grid md:grid-cols-2 md:gap-6'>
           <div className='group relative z-0 mb-6 w-full'>
             <input
+              value={formState.avatar}
+              onChange={handleChange('avatar')}
               type='text'
               name='avatar'
               id='avatar'
@@ -131,6 +229,8 @@ export default function AddStudent() {
           </div>
           <div className='group relative z-0 mb-6 w-full'>
             <input
+              value={formState.btc_address}
+              onChange={handleChange('btc_address')}
               type='text'
               name='btc_address'
               id='btc_address'
@@ -151,7 +251,7 @@ export default function AddStudent() {
           type='submit'
           className='w-full rounded-lg bg-blue-700 px-5 py-2.5 text-center text-sm font-medium text-white hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-300 dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800 sm:w-auto'
         >
-          Submit
+          {isLoading ? 'Loading...' : 'Submit'}
         </button>
       </form>
     </div>

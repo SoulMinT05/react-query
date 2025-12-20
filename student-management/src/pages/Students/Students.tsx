@@ -35,8 +35,8 @@ export default function StudentsPage() {
   const totalStudentsCount = Number(students?.headers['x-total-count']) || 0
   const totalPage = Math.ceil(totalStudentsCount / LIMIT)
 
-  console.log('students', students)
-  console.log('isLoading', isLoading, 'isFetching', isFetching)
+  // console.log('students', students)
+  // console.log('isLoading', isLoading, 'isFetching', isFetching)
 
   return (
     <div>
