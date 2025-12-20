@@ -1,11 +1,8 @@
-import { deleteStudent, getStudent, getStudents } from 'apis/students.api'
-import { Fragment, useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { getStudents } from 'apis/students.api'
+import { Fragment } from 'react'
+import { Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import { useQueryString } from 'utils/utils'
-import classNames from 'classnames'
-import { toast } from 'react-toastify'
-import { Student, Students } from 'types/students.type'
 
 const LIMIT = 10
 export default function StudentsPage() {
@@ -26,14 +23,25 @@ export default function StudentsPage() {
   const queryString: { page?: string } = useQueryString()
   const page = Number(queryString.page) || 1
 
-  const { data: students, isLoading } = useQuery({
+  const {
+    data: students,
+    isLoading,
+    isFetching
+  } = useQuery({
     queryKey: ['students', page],
-    queryFn: () => getStudents(page, 10)
+    queryFn: () => getStudents(page, LIMIT)
   })
+
+  const totalStudentsCount = Number(students?.headers['x-total-count']) || 0
+  const totalPage = Math.ceil(totalStudentsCount / LIMIT)
+
+  console.log('students', students)
+  console.log('isLoading', isLoading, 'isFetching', isFetching)
 
   return (
     <div>
       <h1 className='text-lg'>Students</h1>
+
       <div>
         <button className='mt-6 rounded bg-blue-500 px-5 py-2 text-white'>Click 10s</button>
       </div>
@@ -124,6 +132,59 @@ export default function StudentsPage() {
                 })}
               </tbody>
             </table>
+          </div>
+          <div className='mt-6 flex justify-center'>
+            <nav aria-label='Page navigation example'>
+              <ul className='inline-flex -space-x-px'>
+                <li>
+                  {page === 1 ? (
+                    <span className='disabled cursor-not-allowed rounded-l-lg border border-gray-300 bg-white py-2 px-3 leading-tight text-gray-500 hover:bg-gray-100 hover:text-gray-700'>
+                      Previous
+                    </span>
+                  ) : (
+                    <Link
+                      to={`/students?page=${page - 1}`}
+                      className=' rounded-l-lg border border-gray-300 bg-white py-2 px-3 leading-tight text-gray-500 hover:bg-gray-100 hover:text-gray-700'
+                    >
+                      Previous
+                    </Link>
+                  )}
+                </li>
+                {Array(totalPage)
+                  .fill(0)
+                  .map((_, index) => {
+                    const pageNum = index + 1
+                    const isActive = page === pageNum
+
+                    return (
+                      <li key={pageNum}>
+                        <Link
+                          className={`${
+                            isActive ? 'bg-gray-100 text-gray-700' : 'bg-white text-gray-500'
+                          } border border-gray-300  py-2 px-3 leading-tight  hover:bg-gray-100 hover:text-gray-700`}
+                          to={`/students?page=${pageNum}`}
+                        >
+                          {pageNum}
+                        </Link>
+                      </li>
+                    )
+                  })}
+                <li>
+                  {page === totalPage ? (
+                    <span className='cursor-not-allowed rounded-r-lg border border-gray-300 bg-white py-2 px-3 leading-tight text-gray-500 hover:bg-gray-100 hover:text-gray-700'>
+                      Next
+                    </span>
+                  ) : (
+                    <Link
+                      className='rounded-r-lg border border-gray-300 bg-white py-2 px-3 leading-tight text-gray-500 hover:bg-gray-100 hover:text-gray-700'
+                      to={`/students?page=${page + 1}`}
+                    >
+                      Next
+                    </Link>
+                  )}
+                </li>
+              </ul>
+            </nav>
           </div>
         </Fragment>
       )}
