@@ -1,4 +1,4 @@
-import { deleteStudent, getStudents } from 'apis/students.api'
+import { deleteStudent, getStudent, getStudents } from 'apis/students.api'
 import { Fragment } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -32,6 +32,14 @@ export default function StudentsPage() {
 
   const totalStudentsCount = Number(studentsQuery.data?.headers['x-total-count']) || 0
   const totalPage = Math.ceil(totalStudentsCount / LIMIT)
+
+  const handlePrefetchStudent = (id: number) => {
+    queryClient.prefetchQuery({
+      queryKey: ['students', String(id)],
+      queryFn: () => getStudent(id),
+      staleTime: 10 * 1000 // 10s
+    })
+  }
 
   const deleteStudentMutation = useMutation({
     mutationFn: (id: number | string) => deleteStudent(id)
@@ -118,6 +126,7 @@ export default function StudentsPage() {
                 {studentsQuery.data?.data.map((student) => {
                   return (
                     <tr
+                      onMouseEnter={() => handlePrefetchStudent(student.id)}
                       key={student.id}
                       className='border-b bg-white hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:hover:bg-gray-600'
                     >

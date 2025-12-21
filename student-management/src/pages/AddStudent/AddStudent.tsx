@@ -23,6 +23,12 @@ type FormError =
     }
   | null
 
+const gender = {
+  male: 'Male',
+  female: 'Female',
+  other: 'Other'
+}
+
 export default function AddStudent() {
   const addMatch = useMatch('/students/add')
   const isAddMode = Boolean(addMatch)
@@ -40,9 +46,10 @@ export default function AddStudent() {
 
   // GET STUDENT
   const getStudentQuery = useQuery({
-    queryKey: ['student', id],
+    queryKey: ['students', id],
     queryFn: () => getStudent(id as string),
-    enabled: id !== undefined
+    enabled: id !== undefined,
+    staleTime: 10 * 1000
   })
 
   useEffect(() => {
@@ -63,7 +70,7 @@ export default function AddStudent() {
       return updateStudent(id as string, body)
     },
     onSuccess: (data) => {
-      queryClient.setQueryData(['student', id], data)
+      queryClient.setQueryData(['students', id], data)
     }
   })
 
@@ -158,8 +165,8 @@ export default function AddStudent() {
             <div>
               <div className='mb-4 flex items-center'>
                 <input
-                  checked={formState.gender === 'male'}
-                  value='male'
+                  checked={formState.gender === gender.male}
+                  value={gender.male}
                   onChange={handleChange('gender')}
                   id='gender-1'
                   type='radio'
@@ -172,8 +179,8 @@ export default function AddStudent() {
               </div>
               <div className='mb-4 flex items-center'>
                 <input
-                  checked={formState.gender === 'female'}
-                  value='female'
+                  checked={formState.gender === gender.female}
+                  value={gender.female}
                   onChange={handleChange('gender')}
                   id='gender-2'
                   type='radio'
@@ -186,8 +193,8 @@ export default function AddStudent() {
               </div>
               <div className='flex items-center'>
                 <input
-                  checked={formState.gender === 'other'}
-                  value='other'
+                  checked={formState.gender === gender.other}
+                  value={gender.other}
                   onChange={handleChange('gender')}
                   id='gender-3'
                   type='radio'
