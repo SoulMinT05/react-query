@@ -1,8 +1,9 @@
-import { getStudents } from 'apis/students.api'
+import { deleteStudent, getStudents } from 'apis/students.api'
 import { Fragment } from 'react'
 import { Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useQueryString } from 'utils/utils'
+import { toast } from 'react-toastify'
 
 const LIMIT = 10
 export default function StudentsPage() {
@@ -20,23 +21,33 @@ export default function StudentsPage() {
   //     })
   // }, [])
 
+  const queryClient = useQueryClient()
   const queryString: { page?: string } = useQueryString()
   const page = Number(queryString.page) || 1
 
-  const {
-    data: students,
-    isLoading,
-    isFetching
-  } = useQuery({
+  const studentsQuery = useQuery({
     queryKey: ['students', page],
     queryFn: () => getStudents(page, LIMIT)
   })
 
-  const totalStudentsCount = Number(students?.headers['x-total-count']) || 0
+  const totalStudentsCount = Number(studentsQuery.data?.headers['x-total-count']) || 0
   const totalPage = Math.ceil(totalStudentsCount / LIMIT)
 
-  // console.log('students', students)
-  // console.log('isLoading', isLoading, 'isFetching', isFetching)
+  const deleteStudentMutation = useMutation({
+    mutationFn: (id: number | string) => deleteStudent(id)
+  })
+
+  const handleDeleteStudent = (id: number | string) => {
+    if (!window.confirm('Are you sure to delete this student?')) return
+    deleteStudentMutation.mutate(id, {
+      onSuccess: (_) => {
+        queryClient.invalidateQueries({
+          queryKey: ['students', page]
+        })
+        toast.success(`Delete student sucessfully with id: ${id}`)
+      }
+    })
+  }
 
   return (
     <div>
@@ -63,7 +74,7 @@ export default function StudentsPage() {
         </Link>
       </div>
 
-      {isLoading ? (
+      {studentsQuery.isLoading ? (
         <div role='status' className='mt-6 animate-pulse'>
           <div className='mb-4 h-4  rounded bg-gray-200 dark:bg-gray-700' />
           <div className='mb-2.5 h-10  rounded bg-gray-200 dark:bg-gray-700' />
@@ -104,7 +115,7 @@ export default function StudentsPage() {
                 </tr>
               </thead>
               <tbody>
-                {students?.data.map((student) => {
+                {studentsQuery.data?.data.map((student) => {
                   return (
                     <tr
                       key={student.id}
@@ -125,7 +136,12 @@ export default function StudentsPage() {
                         >
                           Edit
                         </Link>
-                        <button className='font-medium text-red-600 dark:text-red-500'>Delete</button>
+                        <button
+                          onClick={() => handleDeleteStudent(student.id)}
+                          className='font-medium text-red-600 dark:text-red-500'
+                        >
+                          Delete
+                        </button>
                       </td>
                     </tr>
                   )

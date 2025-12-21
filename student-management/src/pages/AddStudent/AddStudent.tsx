@@ -1,11 +1,12 @@
-import { useMutation } from '@tanstack/react-query'
-import { addStudent } from 'apis/students.api'
-import { useMemo, useState } from 'react'
-import { useMatch } from 'react-router-dom'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { addStudent, getStudent, updateStudent } from 'apis/students.api'
+import { useEffect, useMemo, useState } from 'react'
+import { useMatch, useParams } from 'react-router-dom'
+import { toast } from 'react-toastify'
 import { Student } from 'types/students.type'
 import { isAxiosError } from 'utils/utils'
 
-type FormStateStudent = Omit<Student, 'id'>
+type FormStateStudent = Omit<Student, 'id'> | Student
 const initialFormState: FormStateStudent = {
   first_name: '',
   last_name: '',
@@ -26,47 +27,95 @@ export default function AddStudent() {
   const addMatch = useMatch('/students/add')
   const isAddMode = Boolean(addMatch)
 
+  const { id } = useParams()
+  const queryClient = useQueryClient()
+
   const [formState, setFormState] = useState<FormStateStudent>(initialFormState)
   const [isLoading, setIsLoading] = useState(false)
 
-  const { mutate, error, data, reset } = useMutation({
+  // ADD STUDENT
+  const addStudentMutation = useMutation({
     mutationFn: (body: FormStateStudent) => addStudent(body)
   })
 
-  // console.log({ error, data })
+  // GET STUDENT
+  const getStudentQuery = useQuery({
+    queryKey: ['student', id],
+    queryFn: () => getStudent(id as string),
+    enabled: id !== undefined
+  })
+
+  useEffect(() => {
+    if (getStudentQuery.status === 'success') {
+      setFormState(getStudentQuery.data?.data)
+    }
+  }, [getStudentQuery.status, getStudentQuery.data])
+
+  // UPDATE STUDENT
+  // const updateStudentMutation = useMutation({
+  //   mutationFn: (_) => {
+  //     return updateStudent(id as string, formState as Student)
+  //   }
+  // })
+
+  const updateStudentMutation = useMutation({
+    mutationFn: (body: Student) => {
+      return updateStudent(id as string, body)
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(['student', id], data)
+    }
+  })
+
   const errorForm: FormError = useMemo(() => {
+    const error = isAddMode ? addStudentMutation.error : updateStudentMutation.error
     if (isAxiosError<{ error: FormError }>(error) && error.response?.status === 422) {
       return error.response.data.error
     }
     return null
-  }, [error])
+  }, [isAddMode, addStudentMutation.error, updateStudentMutation.error])
 
   const handleChange = (name: keyof FormStateStudent) => (event: React.ChangeEvent<HTMLInputElement>) => {
     setFormState((prev) => ({
       ...prev,
       [name]: event.target.value
     }))
-    if (data || error) {
-      reset()
+    if (addStudentMutation.data || addStudentMutation.error) {
+      addStudentMutation.reset()
     }
   }
 
+  // SUBMIT ADD OR EDIT STUDENT
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     setIsLoading(true)
 
     e.preventDefault()
-    mutate(formState, {
-      onSuccess: (data) => {
-        console.log({ data })
-        setFormState(initialFormState)
-      },
-      onError: (error) => {
-        console.log({ error })
-      },
-      onSettled: () => {
-        setIsLoading(false)
-      }
-    })
+    if (isAddMode) {
+      addStudentMutation.mutate(formState, {
+        onSuccess: (_) => {
+          setFormState(initialFormState)
+          toast.success('Add student thành công')
+        },
+        onError: (error) => {
+          console.log({ error })
+        },
+        onSettled: () => {
+          setIsLoading(false)
+        }
+      })
+    } else {
+      updateStudentMutation.mutate(formState as Student, {
+        onSuccess: (_) => {
+          toast.success('Cập nhật student thành công')
+        },
+        onError: (error) => {
+          console.log({ error })
+        },
+        onSettled: () => {
+          setIsLoading(false)
+        }
+      })
+    }
   }
 
   return (
@@ -251,7 +300,7 @@ export default function AddStudent() {
           type='submit'
           className='w-full rounded-lg bg-blue-700 px-5 py-2.5 text-center text-sm font-medium text-white hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-300 dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800 sm:w-auto'
         >
-          {isLoading ? 'Loading...' : 'Submit'}
+          {isLoading ? 'Loading...' : isAddMode ? 'Add' : 'Update'}
         </button>
       </form>
     </div>
